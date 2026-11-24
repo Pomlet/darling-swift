@@ -154,6 +154,53 @@ extension CGPath {
   public func mutableCopy() -> CGMutablePath? { return CGPathCreateMutableCopy(self) }
 }
 
+// CGPathFillRule and the methods taking it are from release/5.2 stdlib/public/Darwin/CoreGraphics/
+// CoreGraphics.swift (Apple Inc. and the Swift project authors, Apache License v2.0 with Runtime Library
+// Exception). Added over Darling's C entry points, which have no Swift names.
+public enum CGPathFillRule: Int {
+  /// Nonzero winding number fill rule.
+  case winding
+  /// Even-odd fill rule.
+  case evenOdd
+}
+
+extension CGContext {
+  public func fillPath(using rule: CGPathFillRule = .winding) {
+    switch rule {
+    case .winding: CGContextFillPath(self)
+    case .evenOdd: CGContextEOFillPath(self)
+    }
+  }
+
+  public func clip(using rule: CGPathFillRule = .winding) {
+    switch rule {
+    case .winding: CGContextClip(self)
+    case .evenOdd: CGContextEOClip(self)
+    }
+  }
+}
+
+extension CGPath {
+  public func copy(dashingWithPhase phase: CGFloat, lengths: [CGFloat],
+                   transform: CGAffineTransform = .identity) -> CGPath {
+    return withUnsafePointer(to: transform) {
+      CGPathCreateCopyByDashingPath(self, $0, phase, lengths, lengths.count)!
+    }
+  }
+
+  public func copy(strokingWithWidth lineWidth: CGFloat, lineCap: CGLineCap, lineJoin: CGLineJoin,
+                   miterLimit: CGFloat, transform: CGAffineTransform = .identity) -> CGPath {
+    return withUnsafePointer(to: transform) {
+      CGPathCreateCopyByStrokingPath(self, $0, lineWidth, lineCap, lineJoin, miterLimit)!
+    }
+  }
+
+  public func contains(_ point: CGPoint, using rule: CGPathFillRule = .winding,
+                       transform: CGAffineTransform = .identity) -> Bool {
+    return withUnsafePointer(to: transform) { CGPathContainsPoint(self, $0, point, rule == .evenOdd) }
+  }
+}
+
 // Apple spells these with a defaulted `transform:` argument, which a C swift_name cannot express.
 // Written over the C entry points, which take the transform by pointer.
 extension CGMutablePath {
