@@ -262,10 +262,27 @@ extension AttributedStringProtocol {
     }
 }
 
-// Omitted for Darling: AttributedStringProtocol.range(of:options:locale:) and its
-// _range helper. Both take a String.CompareOptions default of [], and Darling's
-// NSStringCompareOptions imports as a plain raw-value struct rather than an OptionSet
-// (see NSStringAPI.swift), so the array literal does not type-check. The body also needs
-// swift-foundation's pure-Swift Substring._range(of:options:), which needs the Unicode
-// scalar property tables. No binary in the macOS app corpus binds these symbols.
+// Darling: range(of:options:locale:) always takes upstream's FOUNDATION_FRAMEWORK path through NSStringAPI's
+// String.range(of:options:range:locale:); the non-framework _range helper needs swift-foundation's pure-Swift
+// Substring._range(of:options:) and its Unicode tables. The [] default is spelled as a raw value because
+// Darling's NSStringCompareOptions imports as a raw-value struct (see NSStringAPI.swift). Word binds this.
+@available(macOS 12, iOS 15, tvOS 15, watchOS 8, *)
+extension AttributedStringProtocol {
+    public func range<T: StringProtocol>(of stringToFind: T, options: String.CompareOptions = String.CompareOptions(rawValue: 0), locale: Locale? = nil) -> Range<AttributedString.Index>? {
+        let bstring = self.__guts.string
+        let bounds = self._stringBounds
+        let string = String(bstring[bounds])
+        guard let range = string.range(of: stringToFind, options: options, locale: locale) else {
+            return nil
+        }
+        // Restore original index range.
+        let utf8Start = string.utf8.distance(from: string.startIndex, to: range.lowerBound)
+        let utf8End = string.utf8.distance(from: string.startIndex, to: range.upperBound)
+
+        let start = bstring.utf8.index(bounds.lowerBound, offsetBy: utf8Start)
+        let end = bstring.utf8.index(bounds.lowerBound, offsetBy: utf8End)
+
+        return AttributedString.Index(start, version: self.__guts.version) ..< AttributedString.Index(end, version: self.__guts.version)
+    }
+}
 

@@ -132,6 +132,26 @@ public struct URL : ReferenceConvertible, Equatable {
         return _url.host()
     }
 
+    /// Returns the host of the URL, optionally percent-encoded (macOS 13+ API).
+    public func host(percentEncoded: Bool = true) -> String? {
+        // Written over CFURL, like path(percentEncoded:): CFURLCopyHostName decodes, and the encoded form is
+        // the host's byte range in the URL. IP-literal hosts come back without brackets, as on macOS.
+        let absolute = unsafeBitCast(_url.absolute().map { $0 as NSURL } ?? _url, to: CFURL.self)
+        guard let decoded = CFURLCopyHostName(absolute).map({ $0 as String }) else { return nil }
+        guard percentEncoded else { return decoded }
+
+        let range = CFURLGetByteRangeForComponent(absolute, .host, nil)
+        guard range.location != kCFNotFound else { return decoded }
+
+        var bytes = [UInt8](repeating: 0, count: CFURLGetBytes(absolute, nil, 0))
+        _ = CFURLGetBytes(absolute, &bytes, bytes.count)
+        var encoded = Substring(decoding: bytes[range.location..<range.location + range.length], as: UTF8.self)
+        if encoded.hasPrefix("[") && encoded.hasSuffix("]") {
+            encoded = encoded.dropFirst().dropLast()
+        }
+        return String(encoded)
+    }
+
     /// If the URL conforms to RFC 1808 (the most common form of URL), returns the port component of the URL; otherwise it returns nil.
     public var port: Int? {
         return _url.port()?.integerValue

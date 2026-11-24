@@ -35,7 +35,12 @@ that says why. To see the difference, diff the file against the checkout, for ex
   `Date+ComponentsFormatStyle.swift` implements `Date.ComponentsFormatStyle` over ICU's measure formatter;
   `AttributedString+Markdown.swift`, `PresentationIntent.swift` and `AttributedString+Localized.swift`
   implement `AttributedString(markdown:)`, the presentation intents and `AttributedString(localized:)` from the
-  public documentation, because swift-foundation does not have them.
+  public documentation, because swift-foundation does not have them. `FileHandle.swift` and
+  `URLSession+Async.swift` add `read(upToCount:)` and the macOS 12 async `URLSession` methods over
+  Darling's Objective-C classes; Darling's tasks have no per-task delegate, so `delegate:` is ignored.
+- **`AttributedStringProtocol.range(of:options:locale:)`** always takes upstream's `FOUNDATION_FRAMEWORK` path
+  through `String.range(of:options:range:locale:)`, because the other path needs swift-foundation's pure-Swift
+  string search and its Unicode tables.
 - **The ICU shim.** `shims/FoundationICU.h` exposes the libicucore headers as the module `_FoundationICU` that
   swift-foundation imports. A header is admitted only when an overlay source calls into it.
 - **The Network shim.** `shims/NetworkOverlayShims.h` is the module `_SwiftNetworkOverlayShims` that the Network

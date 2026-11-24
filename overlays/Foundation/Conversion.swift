@@ -316,8 +316,9 @@ extension AttributedString.Index {
     }
 }
 
-#if FOUNDATION_FRAMEWORK
-
+// Darling: the NSRange(_:in:) initializer is built without FOUNDATION_FRAMEWORK; it needs only NSRange
+// and AttributedString's BigString guts, and Word binds it. The markdown source position initializer
+// stays framework-only.
 @available(macOS 12, iOS 15, tvOS 15, watchOS 8, *)
 extension NSRange {
     public init<R: RangeExpression, S: AttributedStringProtocol>(
@@ -336,7 +337,12 @@ extension NSRange {
             to: range.upperBound._value)
         self.init(location: utf16Start - utf16Base, length: utf16Length)
     }
-    
+}
+
+#if FOUNDATION_FRAMEWORK
+
+@available(macOS 12, iOS 15, tvOS 15, watchOS 8, *)
+extension NSRange {
     @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
     public init?<S: StringProtocol>(_ markdownSourcePosition: AttributedString.MarkdownSourcePosition, in target: S) {
         let startOffsets: AttributedString.MarkdownSourcePosition.Offsets
@@ -428,7 +434,7 @@ extension BigString {
 
 @available(macOS 12, iOS 15, tvOS 15, watchOS 8, *)
 extension Range where Bound == AttributedString.Index {
-#if FOUNDATION_FRAMEWORK
+    // Darling: built without FOUNDATION_FRAMEWORK, like NSRange(_:in:) above.
     public init?<S: AttributedStringProtocol>(_ range: NSRange, in string: S) {
         // FIXME: This can return indices addressing trailing surrogates, which isn't a thing
         // FIXME: AttributedString is normally prepared to handle.
@@ -446,7 +452,6 @@ extension Range where Bound == AttributedString.Index {
         guard start >= string.startIndex._value, end <= string.endIndex._value else { return nil }
         self.init(uncheckedBounds: (.init(start, version: string.__guts.version), .init(end, version: string.__guts.version)))
     }
-#endif // FOUNDATION_FRAMEWORK
 
     // FIXME: Converting indices between different collection types does not make sense.
     // FIXME: (Indices are meaningless without the collection value to which they belong,
