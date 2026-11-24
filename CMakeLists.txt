@@ -174,3 +174,38 @@ set_target_properties(swiftWebKit PROPERTIES
 install(TARGETS swiftWebKit DESTINATION libexec/darling/usr/lib/swift)
 
 include(prebuilt_install.cmake)
+
+option(ORIEL_ENABLE_SWIFT_OS_RUNTIME "Build the genuine Swift os logging layer" OFF)
+if(ORIEL_ENABLE_SWIFT_OS_RUNTIME)
+    if(NOT BUILD_TARGET_64BIT)
+        message(FATAL_ERROR "The Swift os logging layer requires the 64-bit Darling target")
+    endif()
+
+    set(ORIEL_SWIFTC "$ENV{ORIEL_SWIFTC}" CACHE FILEPATH "Darwin-capable Swift compiler")
+    set(ORIEL_DARWIN_SDK "$ENV{ORIEL_DARWIN_SDK}" CACHE PATH "Darwin SDK for Swift compilation")
+    set(ORIEL_SWIFT_RESOURCE_DIR "$ENV{ORIEL_SWIFT_RESOURCE_DIR}" CACHE PATH "Darwin Swift runtime resources")
+    set(ORIEL_DARWIN_LINKER "$ENV{ORIEL_DARWIN_LINKER}" CACHE FILEPATH "Mach-O linker for Swift compilation")
+    set(ORIEL_SWIFT_MODULE_CACHE "$ENV{ORIEL_SWIFT_MODULE_CACHE}" CACHE PATH "Darwin Swift module cache")
+    set(os_runtime_source "${CMAKE_SOURCE_DIR}/src/frameworks/OSLogRuntime/src/SwiftOSLogRuntime.swift")
+    set(os_runtime_output "${CMAKE_CURRENT_BINARY_DIR}/libOrielOSLog.dylib")
+    add_custom_command(
+        OUTPUT "${os_runtime_output}"
+        COMMAND "${CMAKE_COMMAND}" -E env
+            "ORIEL_SWIFTC=${ORIEL_SWIFTC}"
+            "ORIEL_DARWIN_SDK=${ORIEL_DARWIN_SDK}"
+            "ORIEL_SWIFT_RESOURCE_DIR=${ORIEL_SWIFT_RESOURCE_DIR}"
+            "ORIEL_DARWIN_LINKER=${ORIEL_DARWIN_LINKER}"
+            "ORIEL_SWIFT_MODULE_CACHE=${ORIEL_SWIFT_MODULE_CACHE}"
+            "${CMAKE_SOURCE_DIR}/tools/darwin-swiftc"
+            -import-underlying-module -module-name os -emit-library
+            -enable-library-evolution -whole-module-optimization
+            -Xlinker -install_name -Xlinker /usr/lib/swift/libOrielOSLog.dylib
+            "${os_runtime_source}" -o "${os_runtime_output}"
+        DEPENDS "${os_runtime_source}"
+            "${CMAKE_SOURCE_DIR}/tools/darwin-swiftc"
+            "${CMAKE_SOURCE_DIR}/tools/lib/darwin-swift-build"
+        VERBATIM
+    )
+    add_custom_target(SwiftOSRuntime ALL DEPENDS "${os_runtime_output}")
+    install(FILES "${os_runtime_output}" DESTINATION libexec/darling/usr/lib/swift)
+endif()
