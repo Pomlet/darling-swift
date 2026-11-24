@@ -55,13 +55,14 @@ add_darling_swift_library(UniformTypeIdentifiers
 
 # Network: NWConnection, NWListener, NWPath and the other Swift types over the nw_* C API of libnetwork. It imports the
 # shim module _SwiftNetworkOverlayShims (overlays/shims/NetworkOverlayShims.h, part of ${overlay_shims}) and needs the
-# SDK's Network Clang module.
+# SDK's Network Clang module. Network.framework re-exports this library (src/frameworks/Network), so it links Network's
+# firstpass, which has the same install name and also re-exports libnetwork.
 file(GLOB NETWORK_SOURCES "${OVERLAYS}/Network/*.swift")
 add_darling_swift_library(Network
 	SOURCES ${NETWORK_SOURCES}
 	MODULES Foundation Dispatch CoreFoundation ObjectiveC Darwin
 	FLAGS ${overlay_shims}
-	LIBRARIES Network Security)
+	LIBRARIES Network_firstpass Security)
 
 # CoreData: NSManagedObjectContext.fetch(_:) and count(for:) for NSFetchRequest<T> (typed results), the CocoaError
 # codes of CoreData and the NSFetchRequestResult conformances of NSNumber, NSDictionary, NSManagedObject and
