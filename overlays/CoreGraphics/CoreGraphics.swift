@@ -20,6 +20,14 @@ extension CGContext {
    endAngle: CGFloat, clockwise: Bool) {
     CGContextAddArc(self, center.x, center.y, radius, startAngle, endAngle, clockwise)
   }
+
+  public func move(to point: CGPoint) {
+    CGContextMoveToPoint(self, point.x, point.y)
+  }
+
+  public func setLineDash(phase: CGFloat, lengths: [CGFloat]) {
+    CGContextSetLineDash(self, phase, lengths, UInt32(lengths.count))
+  }
 }
 
 // CGRect.applying, CGPoint.applying, CGSize.applying, CGImage.width and CGImage.height are
@@ -155,6 +163,13 @@ extension CGMutablePath {
 
   public func addLine(to point: CGPoint, transform: CGAffineTransform = .identity) {
     withUnsafePointer(to: transform) { CGPathAddLineToPoint(self, $0, point.x, point.y) }
+  }
+
+  public func addArc(center: CGPoint, radius: CGFloat, startAngle: CGFloat, endAngle: CGFloat, clockwise: Bool,
+                     transform: CGAffineTransform = .identity) {
+    withUnsafePointer(to: transform) {
+      CGPathAddArc(self, $0, center.x, center.y, radius, startAngle, endAngle, clockwise)
+    }
   }
 
   public func addPath(_ path: CGPath, transform: CGAffineTransform = .identity) {

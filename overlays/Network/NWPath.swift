@@ -266,6 +266,43 @@ public final class NWPathMonitor {
 
 	private var _queue: DispatchQueue?
 
+	// DARLING: the async iterators' continuations, guarded by _iteratorLock. A path that arrived
+	// before an iterator was made is replayed to it, as the monitor's first update would be.
+	private let _iteratorLock = DispatchQueue(label: "com.apple.network.path-monitor.iterators")
+	private var _iterators: [AsyncStream<NWPath>.Continuation] = []
+	private var _hasPath = false
+
+	private func deliver(_ path: NWPath) {
+		self.currentPath = path
+		if let handler = self._pathUpdateHandler {
+			handler(path)
+		}
+		let iterators = self._iteratorLock.sync { () -> [AsyncStream<NWPath>.Continuation] in
+			self._hasPath = true
+			return self._iterators
+		}
+		for iterator in iterators {
+			iterator.yield(path)
+		}
+	}
+
+	fileprivate func makeStream() -> AsyncStream<NWPath> {
+		var start = false
+		let stream = AsyncStream<NWPath>(bufferingPolicy: .bufferingNewest(1)) { continuation in
+			self._iteratorLock.sync {
+				self._iterators.append(continuation)
+				if self._hasPath {
+					continuation.yield(self.currentPath)
+				}
+			}
+			start = self._queue == nil
+		}
+		if start {
+			self.start(queue: DispatchQueue(label: "com.apple.network.path-monitor"))
+		}
+		return stream
+	}
+
 	/// Get queue used for delivering the pathUpdateHandler block.
 	/// If the path monitor has not yet been started, the queue will be nil. Once the
 	/// path monitor has been started, the queue will be valid.
@@ -282,10 +319,7 @@ public final class NWPathMonitor {
 	public init() {
 		self.nw = nw_path_monitor_create()
 		nw_path_monitor_set_update_handler(self.nw) { (newPath) in
-			self.currentPath = NWPath(newPath)
-			if let handler = self._pathUpdateHandler {
-				handler(self.currentPath)
-			}
+			self.deliver(NWPath(newPath))
 		}
 	}
 
@@ -293,10 +327,31 @@ public final class NWPathMonitor {
 	public init(requiredInterfaceType: NWInterface.InterfaceType) {
 		self.nw = nw_path_monitor_create_with_type(requiredInterfaceType.nw)
 		nw_path_monitor_set_update_handler(self.nw) { (newPath) in
-			self.currentPath = NWPath(newPath)
-			if let handler = self._pathUpdateHandler {
-				handler(self.currentPath)
-			}
+			self.deliver(NWPath(newPath))
 		}
+	}
+}
+
+// DARLING: macOS 14's AsyncSequence of path updates, per the SDK's Network.swiftinterface. Iterating
+// starts a monitor that was not started yet; the sequence never finishes.
+@available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
+extension NWPathMonitor : @unchecked Sendable, CustomDebugStringConvertible, AsyncSequence {
+	public typealias Element = NWPath
+	public typealias AsyncIterator = NWPathMonitor.Iterator
+
+	public var debugDescription: String {
+		return "NWPathMonitor"
+	}
+
+	public struct Iterator : AsyncIteratorProtocol {
+		fileprivate var base: AsyncStream<NWPath>.Iterator
+
+		public mutating func next() async -> NWPathMonitor.Element? {
+			return await base.next()
+		}
+	}
+
+	public __consuming func makeAsyncIterator() -> NWPathMonitor.Iterator {
+		return Iterator(base: makeStream().makeAsyncIterator())
 	}
 }
