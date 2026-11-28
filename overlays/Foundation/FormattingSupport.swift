@@ -31,6 +31,45 @@ extension Locale {
     }
 }
 
+extension Locale {
+    // From FoundationEssentials/Locale/Locale.swift.
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    public enum IdentifierType : Sendable {
+        /// The ICU form, such as "en_US@calendar=japanese".
+        case icu
+        /// The BCP 47 language tag, such as "en-US-u-ca-japanese".
+        case bcp47
+        /// The CLDR form: the BCP 47 tag with "_" separators, and "root" for an unidentified language.
+        case cldr
+    }
+
+    // From FoundationInternationalization/Locale/Locale_ICU.swift, without its per-locale cache. An identifier ICU
+    // cannot convert is returned unchanged, as there.
+    @available(macOS 13, iOS 16, tvOS 16, watchOS 9, *)
+    public func identifier(_ type: IdentifierType) -> String {
+        let identifier = self.identifier
+        var result: String?
+        switch type {
+        case .icu:
+            result = _withFixedCharBuffer(size: ULOC_FULLNAME_CAPACITY) { buffer, size, status in
+                ualoc_canonicalForm(identifier, buffer, size, &status)
+            }
+        case .bcp47:
+            result = _withFixedCharBuffer { buffer, size, status in
+                uloc_toLanguageTag(identifier, buffer, size, UBool.false, &status)
+            }
+        case .cldr:
+            let bcp47 = _withFixedCharBuffer { buffer, size, status in
+                uloc_toLanguageTag(identifier, buffer, size, UBool.false, &status)
+            }
+            if let canonicalized = bcp47?.replacingOccurrences(of: "-", with: "_") {
+                result = canonicalized == "und" ? "root" : canonicalized
+            }
+        }
+        return result ?? identifier
+    }
+}
+
 extension Calendar {
     // Calendar_ICU.swift builds this through Locale.Components; uloc_setKeywordValue gives the same.
     static func localeIdentifierWithCalendar(localeIdentifier: String, calendarIdentifier: Calendar.Identifier) -> String? {
