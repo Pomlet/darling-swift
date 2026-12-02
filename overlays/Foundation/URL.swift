@@ -134,7 +134,7 @@ public struct URL : ReferenceConvertible, Equatable {
 
     /// Returns the host of the URL, optionally percent-encoded (macOS 13+ API).
     public func host(percentEncoded: Bool = true) -> String? {
-        // Written over CFURL, like path(percentEncoded:): CFURLCopyHostName decodes, and the encoded form is
+        // over CFURL, like path(percentEncoded:): CFURLCopyHostName decodes, and the encoded form is
         // the host's byte range in the URL. IP-literal hosts come back without brackets, as on macOS.
         let absolute = unsafeBitCast(_url.absolute().map { $0 as NSURL } ?? _url, to: CFURL.self)
         guard let decoded = CFURLCopyHostName(absolute).map({ $0 as String }) else { return nil }
