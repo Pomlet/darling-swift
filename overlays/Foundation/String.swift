@@ -28,6 +28,14 @@ extension String : _ObjectiveCBridgeable {
   }
 }
 
+// Newer compilers bridge a Substring argument to an NSString parameter directly through this.
+extension Substring {
+  @_semantics("convertToObjectiveC")
+  public func _bridgeToObjectiveC() -> NSString {
+    return String(self)._bridgeToObjectiveC()
+  }
+}
+
 // The stdlib's StringBridge sends this to NSObject when bridging small ASCII strings (from the 5.4 overlay).
 private extension NSObject {
   // The selector starts with "new" so ARC returns it +1.

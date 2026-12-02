@@ -211,6 +211,13 @@ extension CGMutablePath {
     }
   }
 
+  public func addArc(tangent1End: CGPoint, tangent2End: CGPoint, radius: CGFloat,
+                     transform: CGAffineTransform = .identity) {
+    withUnsafePointer(to: transform) {
+      CGPathAddArcToPoint(self, $0, tangent1End.x, tangent1End.y, tangent2End.x, tangent2End.y, radius)
+    }
+  }
+
   public func addPath(_ path: CGPath, transform: CGAffineTransform = .identity) {
     withUnsafePointer(to: transform) { CGPathAddPath(self, $0, path) }
   }
