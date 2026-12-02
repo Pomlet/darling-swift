@@ -44,6 +44,27 @@ add_darling_swift_library(CoreText
 		-Xcc -fmodule-map-file=${OVERLAYS}/CoreText/shims/module.modulemap
 	LIBRARIES CoreText Foundation)
 
+# CoreMedia: CMTime and CMTimeRange arithmetic and validity, CMSyncProtocol and the CMSampleBuffer accessors over the
+# framework's C API. Written for Darling; it replaces the prebuilt 5.2.2 overlay and keeps its exported names.
+add_darling_swift_library(CoreMedia
+	SOURCES "${OVERLAYS}/CoreMedia/CoreMedia.swift"
+	MODULES Foundation CoreGraphics Dispatch CoreFoundation ObjectiveC Darwin
+	WEAK_MODULES Combine
+	FLAGS ${overlay_shims}
+	LIBRARIES CoreMedia Foundation)
+
+# AVFoundation: the asynchronously loaded property keys (AVAsyncProperty) over the Objective-C key-value loading API,
+# written for Darling, with overlays/AVFoundation/shims declaring the Objective-C API it uses. It re-exports the
+# prebuilt 5.2.2 overlay (installed as libswiftAVFoundation-5.2.2.dylib by prebuilt_install.cmake) for the older names.
+add_darling_swift_library(AVFoundation
+	SOURCES "${OVERLAYS}/AVFoundation/AsyncProperty.swift"
+	MODULES CoreMedia Foundation CoreGraphics Dispatch CoreFoundation ObjectiveC Darwin
+	WEAK_MODULES Combine
+	FLAGS ${overlay_shims} -Xcc -fmodule-map-file=${OVERLAYS}/AVFoundation/shims/module.modulemap
+	LINK_FLAGS -Wl,-reexport_library,${CMAKE_CURRENT_BINARY_DIR}/prebuilt/libswiftAVFoundation-5.2.2.dylib
+	LIBRARIES AVFAudio AVFoundation Foundation)
+add_dependencies(swiftAVFoundation swift_prebuilt_rewritten)
+
 # UniformTypeIdentifiers: UTType and UTTagClass over the framework's Objective-C UTType
 # (imported as UTTypeReference through the framework's Clang module and API notes in the SDK). Written for Darling.
 add_darling_swift_library(UniformTypeIdentifiers

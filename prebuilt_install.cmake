@@ -49,6 +49,10 @@ foreach(dylib IN LISTS DYLIBS)
 		list(APPEND unchanged "${dylib}")
 		continue()
 	endif()
+	# The AVFoundation overlay built from source (overlays/sdk-frameworks.cmake) re-exports the 5.2.2 one under this name.
+	if (file STREQUAL "libswiftAVFoundation.dylib")
+		set(file "libswiftAVFoundation-5.2.2.dylib")
+	endif()
 	set(out "${CMAKE_CURRENT_BINARY_DIR}/prebuilt/${file}")
 	string(REGEX REPLACE "\\.dylib$" "" ident "${file}")
 	add_custom_command(

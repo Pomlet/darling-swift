@@ -1,0 +1,4 @@
+module _AVFoundationOverlayShims {
+  header "AVFoundationOverlayShims.h"
+  export *
+}
