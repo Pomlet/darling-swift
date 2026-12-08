@@ -48,7 +48,7 @@ add_darling_swift_library(CoreText
 # framework's C API. Written for Darling; it replaces the prebuilt 5.2.2 overlay and keeps its exported names.
 add_darling_swift_library(CoreMedia
 	SOURCES "${OVERLAYS}/CoreMedia/CoreMedia.swift"
-	MODULES Foundation CoreGraphics Dispatch CoreFoundation ObjectiveC Darwin
+	MODULES CoreAudio Foundation CoreGraphics Dispatch CoreFoundation ObjectiveC Darwin
 	WEAK_MODULES Combine
 	FLAGS ${overlay_shims}
 	LIBRARIES CoreMedia Foundation)
@@ -58,7 +58,7 @@ add_darling_swift_library(CoreMedia
 # prebuilt 5.2.2 overlay (installed as libswiftAVFoundation-5.2.2.dylib by prebuilt_install.cmake) for the older names.
 add_darling_swift_library(AVFoundation
 	SOURCES "${OVERLAYS}/AVFoundation/AsyncProperty.swift"
-	MODULES CoreMedia Foundation CoreGraphics Dispatch CoreFoundation ObjectiveC Darwin
+	MODULES CoreMedia CoreAudio Foundation CoreGraphics Dispatch CoreFoundation ObjectiveC Darwin
 	WEAK_MODULES Combine
 	FLAGS ${overlay_shims} -Xcc -fmodule-map-file=${OVERLAYS}/AVFoundation/shims/module.modulemap
 	LINK_FLAGS -Wl,-reexport_library,${CMAKE_CURRENT_BINARY_DIR}/prebuilt/libswiftAVFoundation-5.2.2.dylib
