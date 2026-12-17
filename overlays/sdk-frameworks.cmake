@@ -65,6 +65,16 @@ add_darling_swift_library(AVFoundation
 	LIBRARIES AVFAudio AVFoundation Foundation)
 add_dependencies(swiftAVFoundation swift_prebuilt_rewritten)
 
+# Intents: INFocusStatus.isFocused over the framework's Objective-C property, written for Darling. It re-exports the
+# prebuilt 5.2.2 overlay (installed as libswiftIntents-5.2.2.dylib by prebuilt_install.cmake) for the older names.
+add_darling_swift_library(Intents
+	SOURCES "${OVERLAYS}/Intents/Intents.swift"
+	MODULES Foundation Dispatch CoreFoundation ObjectiveC Darwin
+	FLAGS ${overlay_shims}
+	LINK_FLAGS -Wl,-reexport_library,${CMAKE_CURRENT_BINARY_DIR}/prebuilt/libswiftIntents-5.2.2.dylib
+	LIBRARIES Intents Foundation)
+add_dependencies(swiftIntents swift_prebuilt_rewritten)
+
 # UniformTypeIdentifiers: UTType and UTTagClass over the framework's Objective-C UTType
 # (imported as UTTypeReference through the framework's Clang module and API notes in the SDK). Written for Darling.
 add_darling_swift_library(UniformTypeIdentifiers
