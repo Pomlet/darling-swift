@@ -142,6 +142,16 @@ public struct NWPath : Equatable, CustomDebugStringConvertible {
 	/// Cellular interfaces are considered expensive. WiFi hotspots from an iOS device are considered expensive. Other
 	/// interfaces may appear as expensive in the future.
 	public let isExpensive : Bool
+
+	/// Checks if the path uses an NWInterface in Low Data Mode
+	@available(macOS 10.15, iOS 13.0, watchOS 6.0, tvOS 13.0, *)
+	public var isConstrained: Bool {
+		if let path = self.nw {
+			return nw_path_is_constrained(path)
+		}
+		return false
+	}
+
 	public let supportsIPv4 : Bool
 	public let supportsIPv6 : Bool
 	public let supportsDNS : Bool

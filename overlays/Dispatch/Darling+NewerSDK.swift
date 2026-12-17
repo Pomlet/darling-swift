@@ -88,3 +88,36 @@ extension OS_dispatch_queue_serial_executor: @unchecked Sendable, SerialExecutor
 		return UnownedSerialExecutor(ordinary: self)
 	}
 }
+
+// dispatch_async_and_wait as DispatchQueue methods, shaped like sync(execute:): the work runs as a work item
+// submitted with async(execute:) would, and the caller waits for it.
+@available(macOS 10.14, iOS 12.0, tvOS 12.0, watchOS 5.0, *)
+extension DispatchQueue {
+	public func asyncAndWait(execute workItem: DispatchWorkItem) {
+		dispatch_async_and_wait(self, workItem._block)
+	}
+
+	public func asyncAndWait<T>(execute work: () throws -> T) rethrows -> T {
+		return try _asyncAndWait(execute: work, rescue: { throw $0 })
+	}
+
+	private func _asyncAndWait<T>(execute work: () throws -> T, rescue: (Error) throws -> T) rethrows -> T {
+		var result: T?
+		var error: Error?
+		withoutActuallyEscaping(work) { work in
+			dispatch_async_and_wait(self) {
+				do {
+					result = try work()
+				} catch let e {
+					error = e
+				}
+			}
+		}
+
+		if let e = error {
+			return try rescue(e)
+		}
+
+		return result!
+	}
+}

@@ -262,3 +262,38 @@ extension CGMutablePath {
     withUnsafePointer(to: transform) { CGPathAddEllipseInRect(self, $0, rect) }
   }
 }
+
+// release/5.4 stdlib/public/Darwin/CoreGraphics/CoreGraphics.swift (Copyright (c) 2014 - 2017 Apple Inc. and the
+// Swift project authors, Apache License v2.0 with Runtime Library Exception): textPosition at line 202 and the
+// debugDescriptions at lines 276-492.
+// Darling: the accessors call CGContextGetTextPosition and CGContextSetTextPosition, which have no Swift names here.
+extension CGContext {
+  public var textPosition: CGPoint {
+    get { return CGContextGetTextPosition(self) }
+    set { CGContextSetTextPosition(self, newValue.x, newValue.y) }
+  }
+}
+
+extension CGPoint : CustomDebugStringConvertible {
+  public var debugDescription: String {
+    return "(\(x), \(y))"
+  }
+}
+
+extension CGSize : CustomDebugStringConvertible {
+  public var debugDescription : String {
+    return "(\(width), \(height))"
+  }
+}
+
+extension CGVector : CustomDebugStringConvertible {
+  public var debugDescription : String {
+    return "(\(dx), \(dy))"
+  }
+}
+
+extension CGRect : CustomDebugStringConvertible {
+  public var debugDescription : String {
+    return "(\(origin.x), \(origin.y), \(size.width), \(size.height))"
+  }
+}

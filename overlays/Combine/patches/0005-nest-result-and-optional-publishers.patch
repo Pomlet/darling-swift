@@ -1,0 +1,1058 @@
+Nest Result.Publisher and Optional.Publisher directly in Result and Optional
+
+OpenCombine nests them in a Result.OCombine / Optional.OCombine namespace, so
+that its names do not clash with Combine's when both modules are imported.
+This module is Combine, and applications are built against Apple's Combine,
+which declares Result.Publisher and Optional.Publisher: a binary that calls
+Just.setFailureType(to:) imports Just.setFailureType<A>(to:) ->
+Result<Output, A>.Publisher and the type metadata of Result.Publisher, which
+the OCombine nesting does not export. The namespace, its `ocombine` accessor
+and the `!canImport(Combine)` aliases go; `publisher` is always declared.
+
+--- a/Publishers/Just.swift
++++ b/Publishers/Just.swift
+@@ -65,7 +65,7 @@
+ 
+     public func tryAllSatisfy(
+         _ predicate: (Output) throws -> Bool
+-    ) -> Result<Bool, Error>.OCombine.Publisher {
++    ) -> Result<Bool, Error>.Publisher {
+         return .init(Result { try predicate(output) })
+     }
+ 
+@@ -75,7 +75,7 @@
+ 
+     public func tryContains(
+         where predicate: (Output) throws -> Bool
+-    ) -> Result<Bool, Error>.OCombine.Publisher {
++    ) -> Result<Bool, Error>.Publisher {
+         return .init(Result { try predicate(output) })
+     }
+ 
+@@ -99,14 +99,14 @@
+         return .init(1)
+     }
+ 
+-    public func dropFirst(_ count: Int = 1) -> Optional<Output>.OCombine.Publisher {
++    public func dropFirst(_ count: Int = 1) -> Optional<Output>.Publisher {
+         precondition(count >= 0, "count must not be negative")
+         return .init(count > 0 ? nil : self.output)
+     }
+ 
+     public func drop(
+         while predicate: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(predicate(output) ? nil : output)
+     }
+ 
+@@ -116,7 +116,7 @@
+ 
+     public func first(
+         where predicate: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(predicate(output) ? output : nil)
+     }
+ 
+@@ -126,7 +126,7 @@
+ 
+     public func last(
+         where predicate: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(predicate(output) ? output : nil)
+     }
+ 
+@@ -142,30 +142,30 @@
+ 
+     public func tryMap<ElementOfResult>(
+         _ transform: (Output) throws -> ElementOfResult
+-    ) -> Result<ElementOfResult, Error>.OCombine.Publisher {
++    ) -> Result<ElementOfResult, Error>.Publisher {
+         return .init(Result { try transform(output) })
+     }
+ 
+     public func compactMap<ElementOfResult>(
+         _ transform: (Output) -> ElementOfResult?
+-    ) -> Optional<ElementOfResult>.OCombine.Publisher {
++    ) -> Optional<ElementOfResult>.Publisher {
+         return .init(transform(output))
+     }
+ 
+     public func filter(
+         _ isIncluded: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(isIncluded(output) ? output : nil)
+     }
+ 
+-    public func output(at index: Int) -> Optional<Output>.OCombine.Publisher {
++    public func output(at index: Int) -> Optional<Output>.Publisher {
+         precondition(index >= 0, "index must not be negative")
+         return .init(index == 0 ? output : nil)
+     }
+ 
+     public func output<RangeExpression: Swift.RangeExpression>(
+         in range: RangeExpression
+-    ) -> Optional<Output>.OCombine.Publisher where RangeExpression.Bound == Int {
++    ) -> Optional<Output>.Publisher where RangeExpression.Bound == Int {
+         // TODO: Broken in Apple's Combine? (FB6169621)
+         // Empty range should result in a nil
+         let range = range.relative(to: 0..<Int.max)
+@@ -176,26 +176,26 @@
+         // return .init(range.contains(0) ? output : nil)
+     }
+ 
+-    public func prefix(_ maxLength: Int) -> Optional<Output>.OCombine.Publisher {
++    public func prefix(_ maxLength: Int) -> Optional<Output>.Publisher {
+         precondition(maxLength >= 0, "maxLength must not be negative")
+         return .init(maxLength > 0 ? output : nil)
+     }
+ 
+     public func prefix(
+         while predicate: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(predicate(output) ? output : nil)
+     }
+ 
+     public func setFailureType<Failure: Error>(
+         to failureType: Failure.Type
+-    ) -> Result<Output, Failure>.OCombine.Publisher {
++    ) -> Result<Output, Failure>.Publisher {
+         return .init(output)
+     }
+ 
+     public func mapError<Failure: Error>(
+         _ transform: (Never) -> Failure
+-    ) -> Result<Output, Failure>.OCombine.Publisher {
++    ) -> Result<Output, Failure>.Publisher {
+         return .init(output)
+     }
+ 
+@@ -207,7 +207,7 @@
+ 
+     public func tryRemoveDuplicates(
+         by predicate: (Output, Output) throws -> Bool
+-    ) -> Result<Output, Error>.OCombine.Publisher {
++    ) -> Result<Output, Error>.Publisher {
+         return .init(Result { try _ = predicate(output, output); return output })
+     }
+ 
+@@ -226,28 +226,28 @@
+     public func reduce<Accumulator>(
+         _ initialResult: Accumulator,
+         _ nextPartialResult: (Accumulator, Output) -> Accumulator
+-    ) -> Result<Accumulator, Never>.OCombine.Publisher {
++    ) -> Result<Accumulator, Never>.Publisher {
+         return .init(nextPartialResult(initialResult, output))
+     }
+ 
+     public func tryReduce<Accumulator>(
+         _ initialResult: Accumulator,
+         _ nextPartialResult: (Accumulator, Output) throws -> Accumulator
+-    ) -> Result<Accumulator, Error>.OCombine.Publisher {
++    ) -> Result<Accumulator, Error>.Publisher {
+         return .init(Result { try nextPartialResult(initialResult, output) })
+     }
+ 
+     public func scan<ElementOfResult>(
+         _ initialResult: ElementOfResult,
+         _ nextPartialResult: (ElementOfResult, Output) -> ElementOfResult
+-    ) -> Result<ElementOfResult, Never>.OCombine.Publisher {
++    ) -> Result<ElementOfResult, Never>.Publisher {
+         return .init(nextPartialResult(initialResult, output))
+     }
+ 
+     public func tryScan<ElementOfResult>(
+         _ initialResult: ElementOfResult,
+         _ nextPartialResult: (ElementOfResult, Output) throws -> ElementOfResult
+-    ) -> Result<ElementOfResult, Error>.OCombine.Publisher {
++    ) -> Result<ElementOfResult, Error>.Publisher {
+         return .init(Result { try nextPartialResult(initialResult, output) })
+     }
+ 
+--- a/Publishers/Optional.Publisher.swift
++++ b/Publishers/Optional.Publisher.swift
+@@ -7,101 +7,61 @@
+ 
+ extension Optional {
+ 
+-    /// A namespace for disambiguation when both OpenCombine and Combine are imported.
+-    ///
+-    /// Combine extends `Optional` with a nested type `Publisher`.
+-    /// If you import both OpenCombine and Combine (either explicitly or implicitly,
+-    /// e. g. when importing Foundation), you will not be able to write
+-    /// `Optional<Int>.Publisher`, because Swift is unable to understand
+-    /// which `Publisher` you're referring to.
+-    ///
+-    /// So you have to write `Optional<Int>.OCombine.Publisher`.
+-    ///
+-    /// This bug is tracked [here](https://bugs.swift.org/browse/SR-11183).
++    /// The type of a Combine publisher that publishes the value of a Swift optional
++    /// instance to each subscriber exactly once, if the instance has any value at
++    /// all.
+     ///
+-    /// You can omit this whenever Combine is not available (e. g. on Linux).
+-    public struct OCombine {
++    /// In contrast with the `Just` publisher, which always produces a single value,
++    /// this publisher might not send any values and instead finish normally,
++    /// if `output` is `nil`.
++    public struct Publisher: Combine.Publisher {
+ 
+-        fileprivate let optional: Optional
++        /// The kind of value published by this publisher.
++        ///
++        /// This publisher produces the type wrapped by the optional.
++        public typealias Output = Wrapped
+ 
+-        fileprivate init(_ optional: Optional) {
+-            self.optional = optional
+-        }
++        /// The kind of error this publisher might publish.
++        ///
++        /// The optional publisher never produces errors.
++        public typealias Failure = Never
+ 
+-        public var publisher: Publisher {
+-            return Publisher(optional)
+-        }
++        /// The output to deliver to each subscriber.
++        public let output: Wrapped?
+ 
+-        /// The type of a Combine publisher that publishes the value of a Swift optional
+-        /// instance to each subscriber exactly once, if the instance has any value at
+-        /// all.
++        /// Creates a publisher to emit the value of the optional, or to finish
++        /// immediately if the optional doesn't have a value.
+         ///
+-        /// In contrast with the `Just` publisher, which always produces a single value,
+-        /// this publisher might not send any values and instead finish normally,
+-        /// if `output` is `nil`.
+-        public struct Publisher: Combine.Publisher {
+-
+-            /// The kind of value published by this publisher.
+-            ///
+-            /// This publisher produces the type wrapped by the optional.
+-            public typealias Output = Wrapped
+-
+-            /// The kind of error this publisher might publish.
+-            ///
+-            /// The optional publisher never produces errors.
+-            public typealias Failure = Never
+-
+-            /// The output to deliver to each subscriber.
+-            public let output: Wrapped?
+-
+-            /// Creates a publisher to emit the value of the optional, or to finish
+-            /// immediately if the optional doesn't have a value.
+-            ///
+-            /// - Parameter output: The result to deliver to each subscriber.
+-            public init(_ output: Output?) {
+-                self.output = output
+-            }
++        /// - Parameter output: The result to deliver to each subscriber.
++        public init(_ output: Output?) {
++            self.output = output
++        }
+ 
+-            /// Implements the Publisher protocol by accepting the subscriber and
+-            /// immediately publishing the optional’s value if it has one, or finishing
+-            /// normally if it doesn’t.
+-            ///
+-            /// - Parameter subscriber: The subscriber to add.
+-            public func receive<Downstream: Subscriber>(subscriber: Downstream)
+-                where Output == Downstream.Input, Failure == Downstream.Failure
+-            {
+-                if let output = output {
+-                    subscriber.receive(subscription: Inner(value: output,
+-                                                           downstream: subscriber))
+-                } else {
+-                    subscriber.receive(subscription: Subscriptions.empty)
+-                    subscriber.receive(completion: .finished)
+-                }
++        /// Implements the Publisher protocol by accepting the subscriber and
++        /// immediately publishing the optional’s value if it has one, or finishing
++        /// normally if it doesn’t.
++        ///
++        /// - Parameter subscriber: The subscriber to add.
++        public func receive<Downstream: Subscriber>(subscriber: Downstream)
++            where Output == Downstream.Input, Failure == Downstream.Failure
++        {
++            if let output = output {
++                subscriber.receive(subscription: Inner(value: output,
++                                                       downstream: subscriber))
++            } else {
++                subscriber.receive(subscription: Subscriptions.empty)
++                subscriber.receive(completion: .finished)
+             }
+         }
+     }
+ 
+-    public var ocombine: OCombine {
+-        return .init(self)
+-    }
+-
+-#if !canImport(Combine)
+-    /// The type of a Combine publisher that publishes the value of a Swift optional
+-    /// instance to each subscriber exactly once, if the instance has any value at
+-    /// all.
+-    ///
+-    /// In contrast with the `Just` publisher, which always produces a single value,
+-    /// this publisher might not send any values and instead finish normally,
+-    /// if `output` is `nil`.
+-    public typealias Publisher = OCombine.Publisher
+ 
+     public var publisher: Publisher {
+         return Publisher(self)
+     }
+-#endif
+ }
+ 
+-extension Optional.OCombine {
++extension Optional.Publisher {
+     private final class Inner<Downstream: Subscriber>
+         : Subscription,
+           CustomStringConvertible,
+@@ -141,104 +101,104 @@
+     }
+ }
+ 
+-extension Optional.OCombine.Publisher: Equatable where Wrapped: Equatable {}
++extension Optional.Publisher: Equatable where Wrapped: Equatable {}
+ 
+-extension Optional.OCombine.Publisher where Wrapped: Equatable {
++extension Optional.Publisher where Wrapped: Equatable {
+ 
+-    public func contains(_ output: Output) -> Optional<Bool>.OCombine.Publisher {
++    public func contains(_ output: Output) -> Optional<Bool>.Publisher {
+         return .init(self.output.map { $0 == output })
+     }
+ 
+-    public func removeDuplicates() -> Optional<Wrapped>.OCombine.Publisher {
++    public func removeDuplicates() -> Optional<Wrapped>.Publisher {
+         return self
+     }
+ }
+ 
+-extension Optional.OCombine.Publisher where Wrapped: Comparable {
++extension Optional.Publisher where Wrapped: Comparable {
+ 
+-    public func min() -> Optional<Wrapped>.OCombine.Publisher {
++    public func min() -> Optional<Wrapped>.Publisher {
+         return self
+     }
+ 
+-    public func max() -> Optional<Wrapped>.OCombine.Publisher {
++    public func max() -> Optional<Wrapped>.Publisher {
+         return self
+     }
+ }
+ 
+-extension Optional.OCombine.Publisher {
++extension Optional.Publisher {
+ 
+     public func allSatisfy(
+         _ predicate: (Output) -> Bool
+-    ) -> Optional<Bool>.OCombine.Publisher {
++    ) -> Optional<Bool>.Publisher {
+         return .init(self.output.map(predicate))
+     }
+ 
+-    public func collect() -> Optional<[Output]>.OCombine.Publisher {
++    public func collect() -> Optional<[Output]>.Publisher {
+         return .init(self.output.map { [$0] } ?? [])
+     }
+ 
+     public func compactMap<ElementOfResult>(
+         _ transform: (Output) -> ElementOfResult?
+-    ) -> Optional<ElementOfResult>.OCombine.Publisher {
++    ) -> Optional<ElementOfResult>.Publisher {
+         return .init(self.output.flatMap(transform))
+     }
+ 
+     public func min(
+         by areInIncreasingOrder: (Output, Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return self
+     }
+ 
+     public func max(
+         by areInIncreasingOrder: (Output, Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return self
+     }
+ 
+     public func contains(
+         where predicate: (Output) -> Bool
+-    ) -> Optional<Bool>.OCombine.Publisher {
++    ) -> Optional<Bool>.Publisher {
+         return .init(self.output.map(predicate))
+     }
+ 
+-    public func count() -> Optional<Int>.OCombine.Publisher {
++    public func count() -> Optional<Int>.Publisher {
+         return .init(self.output.map { _ in 1 })
+     }
+ 
+-    public func dropFirst(_ count: Int = 1) -> Optional<Output>.OCombine.Publisher {
++    public func dropFirst(_ count: Int = 1) -> Optional<Output>.Publisher {
+         precondition(count >= 0, "count must not be negative")
+         return .init(self.output.flatMap { count == 0 ? $0 : nil })
+     }
+ 
+     public func drop(
+         while predicate: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(self.output.flatMap { predicate($0) ? nil : $0 })
+     }
+ 
+-    public func first() -> Optional<Output>.OCombine.Publisher {
++    public func first() -> Optional<Output>.Publisher {
+         return self
+     }
+ 
+     public func first(
+         where predicate: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(output.flatMap { predicate($0) ? $0 : nil })
+     }
+ 
+-    public func last() -> Optional<Output>.OCombine.Publisher {
++    public func last() -> Optional<Output>.Publisher {
+         return self
+     }
+ 
+     public func last(
+         where predicate: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(output.flatMap { predicate($0) ? $0 : nil })
+     }
+ 
+     public func filter(
+         _ isIncluded: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(output.flatMap { isIncluded($0) ? $0 : nil })
+     }
+ 
+@@ -248,18 +208,18 @@
+ 
+     public func map<ElementOfResult>(
+         _ transform: (Output) -> ElementOfResult
+-    ) -> Optional<ElementOfResult>.OCombine.Publisher {
++    ) -> Optional<ElementOfResult>.Publisher {
+         return .init(output.map(transform))
+     }
+ 
+-    public func output(at index: Int) -> Optional<Output>.OCombine.Publisher {
++    public func output(at index: Int) -> Optional<Output>.Publisher {
+         precondition(index >= 0, "index must not be negative")
+         return .init(output.flatMap { index == 0 ? $0 : nil })
+     }
+ 
+     public func output<RangeExpression: Swift.RangeExpression>(
+         in range: RangeExpression
+-    ) -> Optional<Output>.OCombine.Publisher where RangeExpression.Bound == Int {
++    ) -> Optional<Output>.Publisher where RangeExpression.Bound == Int {
+         let range = range.relative(to: 0 ..< Int.max)
+         precondition(range.lowerBound >= 0, "lowerBound must not be negative")
+ 
+@@ -270,38 +230,38 @@
+         )
+     }
+ 
+-    public func prefix(_ maxLength: Int) -> Optional<Output>.OCombine.Publisher {
++    public func prefix(_ maxLength: Int) -> Optional<Output>.Publisher {
+         precondition(maxLength >= 0, "maxLength must not be negative")
+         return .init(output.flatMap { maxLength > 0 ? $0 : nil })
+     }
+ 
+     public func prefix(
+         while predicate: (Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return .init(output.flatMap { predicate($0) ? $0 : nil })
+     }
+ 
+     public func reduce<Accumulator>(
+         _ initialResult: Accumulator,
+         _ nextPartialResult: (Accumulator, Output) -> Accumulator
+-    ) -> Optional<Accumulator>.OCombine.Publisher {
++    ) -> Optional<Accumulator>.Publisher {
+         return .init(output.map { nextPartialResult(initialResult, $0) })
+     }
+ 
+     public func scan<ElementOfResult>(
+         _ initialResult: ElementOfResult,
+         _ nextPartialResult: (ElementOfResult, Output) -> ElementOfResult
+-    ) -> Optional<ElementOfResult>.OCombine.Publisher {
++    ) -> Optional<ElementOfResult>.Publisher {
+         return .init(output.map { nextPartialResult(initialResult, $0) })
+     }
+ 
+     public func removeDuplicates(
+         by predicate: (Output, Output) -> Bool
+-    ) -> Optional<Output>.OCombine.Publisher {
++    ) -> Optional<Output>.Publisher {
+         return self
+     }
+ 
+-    public func replaceError(with output: Output) -> Optional<Output>.OCombine.Publisher {
++    public func replaceError(with output: Output) -> Optional<Output>.Publisher {
+         return self
+     }
+ 
+@@ -309,7 +269,7 @@
+         return .init(self.output ?? output)
+     }
+ 
+-    public func retry(_ times: Int) -> Optional<Output>.OCombine.Publisher {
++    public func retry(_ times: Int) -> Optional<Output>.Publisher {
+         return self
+     }
+ }
+--- a/Publishers/Publishers.Sequence.swift
++++ b/Publishers/Publishers.Sequence.swift
+@@ -146,19 +146,19 @@
+ 
+     public func min(
+         by areInIncreasingOrder: (Elements.Element, Elements.Element) -> Bool
+-    ) -> Optional<Elements.Element>.OCombine.Publisher {
++    ) -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.min(by: areInIncreasingOrder))
+     }
+ 
+     public func max(
+         by areInIncreasingOrder: (Elements.Element, Elements.Element) -> Bool
+-    ) -> Optional<Elements.Element>.OCombine.Publisher {
++    ) -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.max(by: areInIncreasingOrder))
+     }
+ 
+     public func first(
+         where predicate: (Elements.Element) -> Bool
+-    ) -> Optional<Elements.Element>.OCombine.Publisher {
++    ) -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.first(where: predicate))
+     }
+ }
+@@ -167,17 +167,17 @@
+ 
+     public func allSatisfy(
+         _ predicate: (Elements.Element) -> Bool
+-    ) -> Result<Bool, Failure>.OCombine.Publisher {
++    ) -> Result<Bool, Failure>.Publisher {
+         return .init(sequence.allSatisfy(predicate))
+     }
+ 
+     public func tryAllSatisfy(
+         _ predicate: (Elements.Element) throws -> Bool
+-    ) -> Result<Bool, Error>.OCombine.Publisher {
++    ) -> Result<Bool, Error>.Publisher {
+         return .init(Result { try sequence.allSatisfy(predicate) })
+     }
+ 
+-    public func collect() -> Result<[Elements.Element], Failure>.OCombine.Publisher {
++    public func collect() -> Result<[Elements.Element], Failure>.Publisher {
+         return .init(Array(sequence))
+     }
+ 
+@@ -189,13 +189,13 @@
+ 
+     public func contains(
+         where predicate: (Elements.Element) -> Bool
+-    ) -> Result<Bool, Failure>.OCombine.Publisher {
++    ) -> Result<Bool, Failure>.Publisher {
+         return .init(sequence.contains(where: predicate))
+     }
+ 
+     public func tryContains(
+         where predicate: (Elements.Element) throws -> Bool
+-    ) -> Result<Bool, Error>.OCombine.Publisher {
++    ) -> Result<Bool, Error>.Publisher {
+         return .init(Result { try sequence.contains(where: predicate) })
+     }
+ 
+@@ -242,7 +242,7 @@
+     public func reduce<Accumulator>(
+         _ initialResult: Accumulator,
+         _ nextPartialResult: @escaping (Accumulator, Elements.Element) -> Accumulator
+-    ) -> Result<Accumulator, Failure>.OCombine.Publisher {
++    ) -> Result<Accumulator, Failure>.Publisher {
+         return .init(sequence.reduce(initialResult, nextPartialResult))
+     }
+ 
+@@ -250,7 +250,7 @@
+         _ initialResult: Accumulator,
+         _ nextPartialResult:
+             @escaping (Accumulator, Elements.Element) throws -> Accumulator
+-    ) -> Result<Accumulator, Error>.OCombine.Publisher {
++    ) -> Result<Accumulator, Error>.Publisher {
+         return .init(Result { try sequence.reduce(initialResult, nextPartialResult) })
+     }
+ 
+@@ -295,38 +295,38 @@
+ 
+     public func contains(
+         _ output: Elements.Element
+-    ) -> Result<Bool, Failure>.OCombine.Publisher {
++    ) -> Result<Bool, Failure>.Publisher {
+         return .init(sequence.contains(output))
+     }
+ }
+ 
+ extension Publishers.Sequence where Failure == Never, Elements.Element: Comparable {
+ 
+-    public func min() -> Optional<Elements.Element>.OCombine.Publisher {
++    public func min() -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.min())
+     }
+ 
+-    public func max() -> Optional<Elements.Element>.OCombine.Publisher {
++    public func max() -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.max())
+     }
+ }
+ 
+ extension Publishers.Sequence where Elements: Collection, Failure == Never {
+ 
+-    public func first() -> Optional<Elements.Element>.OCombine.Publisher {
++    public func first() -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.first)
+     }
+ 
+     public func output(
+         at index: Elements.Index
+-    ) -> Optional<Elements.Element>.OCombine.Publisher {
++    ) -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.indices.contains(index) ? sequence[index] : nil)
+     }
+ }
+ 
+ extension Publishers.Sequence where Elements: Collection {
+ 
+-    public func count() -> Result<Int, Failure>.OCombine.Publisher {
++    public func count() -> Result<Int, Failure>.Publisher {
+         return .init(sequence.count)
+     }
+ 
+@@ -339,13 +339,13 @@
+ 
+ extension Publishers.Sequence where Elements: BidirectionalCollection, Failure == Never {
+ 
+-    public func last() -> Optional<Elements.Element>.OCombine.Publisher {
++    public func last() -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.last)
+     }
+ 
+     public func last(
+         where predicate: (Elements.Element) -> Bool
+-    ) -> Optional<Elements.Element>.OCombine.Publisher {
++    ) -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.last(where: predicate))
+     }
+ }
+@@ -354,7 +354,7 @@
+ 
+     public func output(
+         at index: Elements.Index
+-    ) -> Optional<Elements.Element>.OCombine.Publisher {
++    ) -> Optional<Elements.Element>.Publisher {
+         return .init(sequence.indices.contains(index) ? sequence[index] : nil)
+     }
+ 
+@@ -371,7 +371,7 @@
+         return .init(sequence: Array(sequence[range]))
+     }
+ 
+-    public func count() -> Result<Int, Failure>.OCombine.Publisher {
++    public func count() -> Result<Int, Failure>.Publisher {
+         return .init(sequence.count)
+     }
+ }
+--- a/Publishers/Result.Publisher.swift
++++ b/Publishers/Result.Publisher.swift
+@@ -7,115 +7,72 @@
+ 
+ extension Result {
+ 
+-    /// A namespace for disambiguation when both OpenCombine and Combine are imported.
+-    ///
+-    /// Combine extends `Result` with a nested type `Publisher`.
+-    /// If you import both OpenCombine and Combine (either explicitly or implicitly,
+-    /// e. g. when importing Foundation), you will not be able
+-    /// to write `Result<Int, Error>.Publisher`,
+-    /// because Swift is unable to understand which `Publisher` you're referring to.
+-    ///
+-    /// So you have to write `Result<Int, Error>.OCombine.Publisher`.
++    /// A publisher that publishes an output to each subscriber exactly once then
++    /// finishes, or fails immediately without producing any elements.
+     ///
+-    /// This bug is tracked [here](https://bugs.swift.org/browse/SR-11183).
++    /// If `result` is `.success`, then `Once` waits until it receives a request for
++    /// at least 1 value before sending the output. If `result` is `.failure`,
++    /// then `Once` sends the failure immediately upon subscription.
+     ///
+-    /// You can omit this whenever Combine is not available (e. g. on Linux).
+-    public struct OCombine {
++    /// In contrast with `Just`, a `Once` publisher can terminate with an error
++    /// instead of sending a value. In contrast with `Optional`, a `Once` publisher
++    /// always sends one value (unless it terminates with an error).
++    public struct Publisher: Combine.Publisher {
++
++        public typealias Output = Success
+ 
+-        fileprivate let result: Result
++        /// The result to deliver to each subscriber.
++        public let result: Result
+ 
+-        fileprivate init(_ result: Result) {
++        /// Creates a publisher that delivers the specified result.
++        ///
++        /// If the result is `.success`, the `Once` publisher sends the specified
++        /// output to all subscribers and finishes normally. If the result is
++        /// `.failure`, then the publisher fails immediately with the specified
++        /// error.
++        ///
++        /// - Parameter result: The result to deliver to each subscriber.
++        public init(_ result: Result) {
+             self.result = result
+         }
+ 
+-        public var publisher: Publisher {
+-            return Publisher(result)
++        /// Creates a publisher that sends the specified output to all subscribers and
++        /// finishes normally.
++        ///
++        /// - Parameter output: The output to deliver to each subscriber.
++        public init(_ output: Output) {
++            self.init(.success(output))
+         }
+ 
+-        /// A publisher that publishes an output to each subscriber exactly once then
+-        /// finishes, or fails immediately without producing any elements.
++        /// Creates a publisher that immediately terminates upon subscription with
++        /// the given failure.
+         ///
+-        /// If `result` is `.success`, then `Once` waits until it receives a request for
+-        /// at least 1 value before sending the output. If `result` is `.failure`,
+-        /// then `Once` sends the failure immediately upon subscription.
+-        ///
+-        /// In contrast with `Just`, a `Once` publisher can terminate with an error
+-        /// instead of sending a value. In contrast with `Optional`, a `Once` publisher
+-        /// always sends one value (unless it terminates with an error).
+-        public struct Publisher: Combine.Publisher {
+-
+-            public typealias Output = Success
+-
+-            /// The result to deliver to each subscriber.
+-            public let result: Result
+-
+-            /// Creates a publisher that delivers the specified result.
+-            ///
+-            /// If the result is `.success`, the `Once` publisher sends the specified
+-            /// output to all subscribers and finishes normally. If the result is
+-            /// `.failure`, then the publisher fails immediately with the specified
+-            /// error.
+-            ///
+-            /// - Parameter result: The result to deliver to each subscriber.
+-            public init(_ result: Result) {
+-                self.result = result
+-            }
+-
+-            /// Creates a publisher that sends the specified output to all subscribers and
+-            /// finishes normally.
+-            ///
+-            /// - Parameter output: The output to deliver to each subscriber.
+-            public init(_ output: Output) {
+-                self.init(.success(output))
+-            }
+-
+-            /// Creates a publisher that immediately terminates upon subscription with
+-            /// the given failure.
+-            ///
+-            /// - Parameter failure: The failure to send when terminating.
+-            public init(_ failure: Failure) {
+-                self.init(.failure(failure))
+-            }
++        /// - Parameter failure: The failure to send when terminating.
++        public init(_ failure: Failure) {
++            self.init(.failure(failure))
++        }
+ 
+-            public func receive<Downstream: Subscriber>(subscriber: Downstream)
+-                where Downstream.Input == Success, Downstream.Failure == Failure
+-            {
+-                switch result {
+-                case .success(let value):
+-                    subscriber.receive(subscription: Inner(value: value,
+-                                                           downstream: subscriber))
+-                case .failure(let failure):
+-                    subscriber.receive(subscription: Subscriptions.empty)
+-                    subscriber.receive(completion: .failure(failure))
+-                }
++        public func receive<Downstream: Subscriber>(subscriber: Downstream)
++            where Downstream.Input == Success, Downstream.Failure == Failure
++        {
++            switch result {
++            case .success(let value):
++                subscriber.receive(subscription: Inner(value: value,
++                                                       downstream: subscriber))
++            case .failure(let failure):
++                subscriber.receive(subscription: Subscriptions.empty)
++                subscriber.receive(completion: .failure(failure))
+             }
+         }
+     }
+ 
+-    public var ocombine: OCombine {
+-        return OCombine(self)
+-    }
+-
+-#if !canImport(Combine)
+-    /// A publisher that publishes an output to each subscriber exactly once then
+-    /// finishes, or fails immediately without producing any elements.
+-    ///
+-    /// If `result` is `.success`, then `Once` waits until it receives a request for
+-    /// at least 1 value before sending the output. If `result` is `.failure`, then `Once`
+-    /// sends the failure immediately upon subscription.
+-    ///
+-    /// In contrast with `Just`, a `Once` publisher can terminate with an error instead of
+-    /// sending a value. In contrast with `Optional`, a `Once` publisher always sends one
+-    /// value (unless it terminates with an error).
+-    public typealias Publisher = OCombine.Publisher
+ 
+     public var publisher: Publisher {
+         return Publisher(self)
+     }
+-#endif
+ }
+ 
+-extension Result.OCombine {
++extension Result.Publisher {
+     private final class Inner<Downstream: Subscriber>
+         : Subscription,
+           CustomStringConvertible,
+@@ -155,96 +112,96 @@
+     }
+ }
+ 
+-extension Result.OCombine.Publisher: Equatable
++extension Result.Publisher: Equatable
+     where Output: Equatable, Failure: Equatable
+ {
+ }
+ 
+-extension Result.OCombine.Publisher where Output: Equatable {
++extension Result.Publisher where Output: Equatable {
+ 
+-    public func contains(_ output: Output) -> Result<Bool, Failure>.OCombine.Publisher {
++    public func contains(_ output: Output) -> Result<Bool, Failure>.Publisher {
+         return .init(result.map { $0 == output })
+     }
+ 
+-    public func removeDuplicates() -> Result<Output, Failure>.OCombine.Publisher {
++    public func removeDuplicates() -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ }
+ 
+-extension Result.OCombine.Publisher where Output: Comparable {
++extension Result.Publisher where Output: Comparable {
+ 
+-    public func min() -> Result<Output, Failure>.OCombine.Publisher {
++    public func min() -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ 
+-    public func max() -> Result<Output, Failure>.OCombine.Publisher {
++    public func max() -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ }
+ 
+-extension Result.OCombine.Publisher {
++extension Result.Publisher {
+ 
+     public func allSatisfy(
+         _ predicate: (Output) -> Bool
+-    ) -> Result<Bool, Failure>.OCombine.Publisher {
++    ) -> Result<Bool, Failure>.Publisher {
+         return .init(result.map(predicate))
+     }
+ 
+     public func tryAllSatisfy(
+         _ predicate: (Output) throws -> Bool
+-    ) -> Result<Bool, Error>.OCombine.Publisher {
++    ) -> Result<Bool, Error>.Publisher {
+         return .init(result.tryMap(predicate))
+     }
+ 
+     public func contains(
+         where predicate: (Output) -> Bool
+-    ) -> Result<Bool, Failure>.OCombine.Publisher {
++    ) -> Result<Bool, Failure>.Publisher {
+         return .init(result.map(predicate))
+     }
+ 
+     public func tryContains(
+         where predicate: (Output) throws -> Bool
+-    ) -> Result<Bool, Error>.OCombine.Publisher {
++    ) -> Result<Bool, Error>.Publisher {
+         return .init(result.tryMap(predicate))
+     }
+ 
+-    public func collect() -> Result<[Output], Failure>.OCombine.Publisher {
++    public func collect() -> Result<[Output], Failure>.Publisher {
+         return .init(result.map { [$0] })
+     }
+ 
+     public func min(
+         by areInIncreasingOrder: (Output, Output) -> Bool
+-    ) -> Result<Output, Failure>.OCombine.Publisher {
++    ) -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ 
+     public func tryMin(
+         by areInIncreasingOrder: (Output, Output) throws -> Bool
+-    ) -> Result<Output, Error>.OCombine.Publisher {
++    ) -> Result<Output, Error>.Publisher {
+         return .init(result.tryMap { _ = try areInIncreasingOrder($0, $0); return $0 })
+     }
+ 
+     public func max(
+         by areInIncreasingOrder: (Output, Output
+-    ) -> Bool) -> Result<Output, Failure>.OCombine.Publisher {
++    ) -> Bool) -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ 
+     public func tryMax(
+         by areInIncreasingOrder: (Output, Output) throws -> Bool
+-    ) -> Result<Output, Error>.OCombine.Publisher {
++    ) -> Result<Output, Error>.Publisher {
+         return .init(result.tryMap { _ = try areInIncreasingOrder($0, $0); return $0 })
+     }
+ 
+-    public func count() -> Result<Int, Failure>.OCombine.Publisher {
++    public func count() -> Result<Int, Failure>.Publisher {
+         return .init(result.map { _ in 1 })
+     }
+ 
+-    public func first() -> Result<Output, Failure>.OCombine.Publisher {
++    public func first() -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ 
+-    public func last() -> Result<Output, Failure>.OCombine.Publisher {
++    public func last() -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ 
+@@ -254,84 +211,84 @@
+ 
+     public func map<ElementOfResult>(
+         _ transform: (Output) -> ElementOfResult
+-    ) -> Result<ElementOfResult, Failure>.OCombine.Publisher {
++    ) -> Result<ElementOfResult, Failure>.Publisher {
+         return .init(result.map(transform))
+     }
+ 
+     public func tryMap<ElementOfResult>(
+         _ transform: (Output) throws -> ElementOfResult
+-    ) -> Result<ElementOfResult, Error>.OCombine.Publisher {
++    ) -> Result<ElementOfResult, Error>.Publisher {
+         return .init(result.tryMap(transform))
+     }
+ 
+     public func mapError<TransformedFailure: Error>(
+         _ transform: (Failure) -> TransformedFailure
+-    ) -> Result<Output, TransformedFailure>.OCombine.Publisher {
++    ) -> Result<Output, TransformedFailure>.Publisher {
+         return .init(result.mapError(transform))
+     }
+ 
+     public func removeDuplicates(
+         by predicate: (Output, Output) -> Bool
+-    ) -> Result<Output, Failure>.OCombine.Publisher {
++    ) -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ 
+     public func tryRemoveDuplicates(
+         by predicate: (Output, Output) throws -> Bool
+-    ) -> Result<Output, Error>.OCombine.Publisher {
++    ) -> Result<Output, Error>.Publisher {
+         return .init(result.tryMap { _ = try predicate($0, $0); return $0 })
+     }
+ 
+     public func replaceError(
+         with output: Output
+-    ) -> Result<Output, Never>.OCombine.Publisher {
++    ) -> Result<Output, Never>.Publisher {
+         return .init(.success(result.unwrapOr(output)))
+     }
+ 
+     public func replaceEmpty(
+         with output: Output
+-    ) -> Result<Output, Failure>.OCombine.Publisher {
++    ) -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ 
+-    public func retry(_ times: Int) -> Result<Output, Failure>.OCombine.Publisher {
++    public func retry(_ times: Int) -> Result<Output, Failure>.Publisher {
+         return self
+     }
+ 
+     public func reduce<Accumulator>(
+         _ initialResult: Accumulator,
+         _ nextPartialResult: (Accumulator, Output) -> Accumulator
+-    ) -> Result<Accumulator, Failure>.OCombine.Publisher {
++    ) -> Result<Accumulator, Failure>.Publisher {
+         return .init(result.map { nextPartialResult(initialResult, $0) })
+     }
+ 
+     public func tryReduce<Accumulator>(
+         _ initialResult: Accumulator,
+         _ nextPartialResult: (Accumulator, Output) throws -> Accumulator
+-    ) -> Result<Accumulator, Error>.OCombine.Publisher{
++    ) -> Result<Accumulator, Error>.Publisher{
+         return .init(result.tryMap { try nextPartialResult(initialResult, $0) })
+     }
+ 
+     public func scan<ElementOfResult>(
+         _ initialResult: ElementOfResult,
+         _ nextPartialResult: (ElementOfResult, Output) -> ElementOfResult
+-    ) -> Result<ElementOfResult, Failure>.OCombine.Publisher {
++    ) -> Result<ElementOfResult, Failure>.Publisher {
+         return .init(result.map { nextPartialResult(initialResult, $0) })
+     }
+ 
+     public func tryScan<ElementOfResult>(
+         _ initialResult: ElementOfResult,
+         _ nextPartialResult: (ElementOfResult, Output) throws -> ElementOfResult
+-    ) -> Result<ElementOfResult, Error>.OCombine.Publisher {
++    ) -> Result<ElementOfResult, Error>.Publisher {
+         return .init(result.tryMap { try nextPartialResult(initialResult, $0) })
+     }
+ }
+ 
+-extension Result.OCombine.Publisher where Failure == Never {
++extension Result.Publisher where Failure == Never {
+ 
+     public func setFailureType<Failure: Error>(
+         to failureType: Failure.Type
+-    ) -> Result<Output, Failure>.OCombine.Publisher {
++    ) -> Result<Output, Failure>.Publisher {
+         return .init(result.success)
+     }
+ }
