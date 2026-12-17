@@ -38,6 +38,14 @@ that says why. To see the difference, diff the file against the checkout, for ex
   public documentation, because swift-foundation does not have them. `FileHandle.swift` and
   `URLSession+Async.swift` add `read(upToCount:)` and the macOS 12 async `URLSession` methods over
   Darling's Objective-C classes; Darling's tasks have no per-task delegate, so `delegate:` is ignored.
+  `KeyPath+Sendable.swift` supplies the package helper `_unsafeAssumeSendable` that `KeyPathComparator` uses,
+  which upstream defines in the Predicate sources this overlay does not compile.
+- **`String+SortComparator.swift` and `RecurrenceRule.swift`.** The `String.StandardComparator` copy keeps
+  upstream's `FOUNDATION_FRAMEWORK` parts (`.localized`, `.localizedStandard`, the locale-aware
+  `String.Comparator` initializers), because Darling's `NSString` implements the localized comparisons they call.
+  The `Calendar.RecurrenceRule` copy has no `recurrences(of:in:)`: their enumeration needs upstream's `Calendar`
+  internals, which this overlay's `NSCalendar`-backed `Calendar` does not have. It carries upstream's `Codable`
+  conformances of `Calendar.MatchingPolicy` and `Calendar.RepeatedTimePolicy`.
 - **`AttributedStringProtocol.range(of:options:locale:)`** always takes upstream's `FOUNDATION_FRAMEWORK` path
   through `String.range(of:options:range:locale:)`, because the other path needs swift-foundation's pure-Swift
   string search and its Unicode tables.

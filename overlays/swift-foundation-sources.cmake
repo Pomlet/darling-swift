@@ -41,6 +41,7 @@ set(SWIFT_FOUNDATION_ESSENTIALS_FILES
 	"FoundationEssentials/Locale/Locale+Language.swift"
 	"FoundationEssentials/LockedState.swift"
 	"FoundationEssentials/OutputBuffer.swift"
+	"FoundationEssentials/SortComparator.swift"
 	"FoundationEssentials/String/BidirectionalCollection.swift"
 	"FoundationEssentials/String/StringBlocks.swift"
 )
@@ -61,6 +62,8 @@ set(SWIFT_FOUNDATION_INTERNATIONALIZATION_FILES
 	"FoundationInternationalization/Formatting/Date/ICURelativeDateFormatter.swift"
 	"FoundationInternationalization/Formatting/Duration+Formatting.swift"
 	"FoundationInternationalization/Formatting/Duration+TimeFormatStyle.swift"
+	"FoundationInternationalization/Formatting/ICUListFormatter.swift"
+	"FoundationInternationalization/Formatting/ListFormatStyle.swift"
 	"FoundationInternationalization/Formatting/Number/BinaryFloatingPoint+FormatStyle.swift"
 	"FoundationInternationalization/Formatting/Number/BinaryInteger+FormatStyle.swift"
 	"FoundationInternationalization/Formatting/Number/FloatingPointFormatStyle.swift"
@@ -74,5 +77,6 @@ set(SWIFT_FOUNDATION_INTERNATIONALIZATION_FILES
 	"FoundationInternationalization/ICU/ICU+FieldPositer.swift"
 	"FoundationInternationalization/ICU/ICU+Foundation.swift"
 	"FoundationInternationalization/RangeExpression.swift"
+	"FoundationInternationalization/String/KeyPathComparator.swift"
 	"FoundationInternationalization/TimeInterval+Utils.swift"
 )

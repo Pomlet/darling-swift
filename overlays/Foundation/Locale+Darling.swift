@@ -135,4 +135,22 @@ extension Locale.Language {
         guard let likely = _icuString({ uloc_addLikelySubtags(id, $0, $1, &$2) }) else { return id }
         return _icuString({ uloc_toLanguageTag(likely, $0, $1, UBool(0), &$2) }) ?? id
     }
+
+    /// The script of the language, or its likely script when none is given: "Latn" for "en".
+    public var script: Locale.Script? {
+        if let script = components.script {
+            return script
+        }
+
+        return _icuString({ uloc_getScript(maximalIdentifier, $0, $1, &$2) }).map { Locale.Script($0) }
+    }
+
+    /// The region of the language, or nil when the identifier names none.
+    public var region: Locale.Region? {
+        if let region = components.region {
+            return region
+        }
+
+        return _icuString({ uloc_getCountry(components.identifier, $0, $1, &$2) }).map { Locale.Region($0) }
+    }
 }

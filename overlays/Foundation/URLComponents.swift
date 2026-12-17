@@ -527,6 +527,31 @@ public struct URLQueryItem : Hashable, Equatable {
     }
 }
 
+extension URLQueryItem : _ObjectiveCBridgeable {
+    @_semantics("convertToObjectiveC")
+    public func _bridgeToObjectiveC() -> NSURLQueryItem {
+        return NSURLQueryItem(name: name, value: value)
+    }
+
+    public static func _forceBridgeFromObjectiveC(_ x: NSURLQueryItem, result: inout URLQueryItem?) {
+        if !_conditionallyBridgeFromObjectiveC(x, result: &result) {
+            fatalError("Unable to bridge \(_ObjectiveCType.self) to \(self)")
+        }
+    }
+
+    public static func _conditionallyBridgeFromObjectiveC(_ x: NSURLQueryItem, result: inout URLQueryItem?) -> Bool {
+        result = URLQueryItem(name: x.name, value: x.value)
+        return true
+    }
+
+    @_effects(readonly)
+    public static func _unconditionallyBridgeFromObjectiveC(_ source: NSURLQueryItem?) -> URLQueryItem {
+        var result: URLQueryItem?
+        _forceBridgeFromObjectiveC(source!, result: &result)
+        return result!
+    }
+}
+
 extension URLQueryItem : CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     public var description: String {
         if let v = value {

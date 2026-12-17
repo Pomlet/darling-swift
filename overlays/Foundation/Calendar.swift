@@ -18,8 +18,8 @@
 //   nextDate, enumerateDates and date(_:matchesComponents:) are written in Swift on top of those. The date search
 //   steps through candidate dates (jumping over mismatching larger units); it does not adjust to the nearest existing
 //   time for a nonexistent one, and RepeatedTimePolicy.last is treated like .first.
-// - Weekends are Saturday and Sunday, since Darling has no locale weekend data, and the weekend interval searches
-//   (dateIntervalOfWeekend, nextWeekend) are left out. The symbol lists come from NSDateFormatter.
+// - Weekends are Saturday and Sunday, from midnight to midnight, since Darling has no locale weekend data. The
+//   symbol lists come from NSDateFormatter.
 // - Quarters are derived from months (Darling computes fiscal quarters and can't add or range them). Unit ranges it
 //   doesn't support (reported as kCFNotFound) are nil, or computed in Swift for weekOfMonth-in-month and
 //   weekday-in-week.
@@ -683,6 +683,62 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
     public func isDateInWeekend(_ date: Date) -> Bool {
         let weekday = component(.weekday, from: date)
         return weekday == 1 || weekday == 7
+    }
+
+    /// The weekend that starts on the Saturday `saturday` falls on, from its first to past its last moment.
+    private func _weekend(startingOn saturday: Date) -> DateInterval? {
+        let start = startOfDay(for: saturday)
+        guard let monday = self.date(byAdding: .day, value: 2, to: start) else { return nil }
+        return DateInterval(start: start, end: startOfDay(for: monday))
+    }
+
+    /// Returns the weekend containing the date, or nil if the date is not in a weekend.
+    @available(iOS 10.0, *)
+    public func dateIntervalOfWeekend(containing date: Date) -> DateInterval? {
+        switch component(.weekday, from: date) {
+        case 7:
+            return _weekend(startingOn: date)
+        case 1:
+            return self.date(byAdding: .day, value: -1, to: date).flatMap { _weekend(startingOn: $0) }
+        default:
+            return nil
+        }
+    }
+
+    /// Finds the weekend containing the date; returns false, leaving `start` and `interval` alone, if there is none.
+    @available(iOS 8.0, *)
+    public func dateIntervalOfWeekend(containing date: Date, start: inout Date, interval: inout TimeInterval) -> Bool {
+        guard let weekend = dateIntervalOfWeekend(containing: date) else { return false }
+
+        start = weekend.start
+        interval = weekend.duration
+        return true
+    }
+
+    /// Returns the next weekend after the date, or the previous one before it when searching backward. A weekend the
+    /// date is in is skipped either way.
+    @available(iOS 10.0, *)
+    public func nextWeekend(startingAfter date: Date, direction: SearchDirection = .forward) -> DateInterval? {
+        let anchor = dateIntervalOfWeekend(containing: date)?.start ?? startOfDay(for: date)
+        let step = direction == .forward ? 1 : -1
+        for days in 1...7 {
+            guard let candidate = self.date(byAdding: .day, value: days * step, to: anchor) else { return nil }
+            if component(.weekday, from: candidate) == 7 {
+                return _weekend(startingOn: candidate)
+            }
+        }
+        return nil
+    }
+
+    /// Finds the next weekend after the date, as `nextWeekend(startingAfter:direction:)` does; returns false, leaving
+    /// `start` and `interval` alone, if there is none.
+    @available(iOS 8.0, *)
+    public func nextWeekend(startingAfter date: Date, start: inout Date, interval: inout TimeInterval, direction: SearchDirection = .forward) -> Bool {
+        guard let weekend = nextWeekend(startingAfter: date, direction: direction) else { return false }
+
+        start = weekend.start
+        interval = weekend.duration
+        return true
     }
 
     // MARK: -

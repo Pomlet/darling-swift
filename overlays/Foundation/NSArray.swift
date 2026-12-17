@@ -25,6 +25,13 @@ extension NSArray : ExpressibleByArrayLiteral {
 
 
 extension NSArray {
+  /// Initializes a newly allocated array with the given objects, in order.
+  // Disfavoured so that a call without arguments keeps resolving to init(arrayLiteral:).
+  @nonobjc @_disfavoredOverload
+  public convenience init(objects elements: Any...) {
+    self.init(array: elements)
+  }
+
   /// Initializes a newly allocated array by placing in it the objects
   /// contained in a given array.
   ///

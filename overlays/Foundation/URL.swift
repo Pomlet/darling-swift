@@ -462,6 +462,59 @@ extension URL {
     public mutating func append<S: StringProtocol>(component: S, directoryHint: DirectoryHint = .inferFromPath) {
         self = appending(component: component, directoryHint: directoryHint)
     }
+
+    /// Creates a file URL from a path; a relative path is resolved against `base`, or the current directory.
+    ///
+    /// `.checkFileSystem` asks the file system whether the path is a directory, as `init(fileURLWithPath:)` does.
+    public init(filePath path: String, directoryHint: DirectoryHint = .inferFromPath, relativeTo base: URL? = nil) {
+        switch directoryHint {
+        case .isDirectory:
+            self.init(fileURLWithPath: path, isDirectory: true, relativeTo: base)
+        case .notDirectory:
+            self.init(fileURLWithPath: path, isDirectory: false, relativeTo: base)
+        case .inferFromPath:
+            self.init(fileURLWithPath: path, isDirectory: path.hasSuffix("/"), relativeTo: base)
+        case .checkFileSystem:
+            self.init(fileURLWithPath: path, relativeTo: base)
+        }
+    }
+
+    /// Returns a URL with the query items appended to its query, percent-encoded as `URLComponents.queryItems`
+    /// encodes them. The existing query keeps its encoding.
+    public func appending(queryItems: [URLQueryItem]) -> URL {
+        guard !queryItems.isEmpty, var components = URLComponents(url: self, resolvingAgainstBaseURL: true) else {
+            return self
+        }
+
+        var added = URLComponents()
+        added.queryItems = queryItems
+        let addedQuery = added.percentEncodedQuery ?? ""
+        components.percentEncodedQuery = components.percentEncodedQuery.map { $0 + "&" + addedQuery } ?? addedQuery
+        return components.url ?? self
+    }
+
+    /// Appends the query items to the URL's query.
+    public mutating func append(queryItems: [URLQueryItem]) {
+        self = appending(queryItems: queryItems)
+    }
+}
+
+extension URL {
+    /// Creates a URL from the bytes of a URL string, relative to `url`; with `isAbsolute`, the result is resolved
+    /// against `url` into an absolute URL. Returns nil for empty data or bytes that do not form a URL.
+    public init?(dataRepresentation: __shared Data, relativeTo url: __shared URL?, isAbsolute: Bool = false) {
+        guard !dataRepresentation.isEmpty else { return nil }
+
+        let inner: NSURL?
+        if isAbsolute {
+            inner = NSURL(absoluteURLWithDataRepresentation: dataRepresentation, relativeTo: url)
+        } else {
+            inner = NSURL(dataRepresentation: dataRepresentation, relativeTo: url)
+        }
+
+        guard let inner else { return nil }
+        _url = URL._converted(from: inner)
+    }
 }
 
 extension URL : _ObjectiveCBridgeable {

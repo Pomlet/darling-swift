@@ -42,6 +42,9 @@ public struct URLResourceValues {
     private func _get(_ key: URLResourceKey) -> Int? {
         return (_values[key] as? NSNumber)?.integerValue
     }
+    private func _get(_ key: URLResourceKey) -> Int64? {
+        return (_values[key] as? NSNumber)?.longLongValue
+    }
     
     private mutating func _set(_ key : URLResourceKey, newValue : __owned Any?) {
         _keys.insert(key)
@@ -251,6 +254,12 @@ public struct URLResourceValues {
     
     /// Total free space in bytes.
     public var volumeAvailableCapacity : Int? { return _get(.volumeAvailableCapacityKey) }
+
+    /// Free space in bytes for storing resources the user asked for, including space the system can reclaim.
+    public var volumeAvailableCapacityForImportantUsage : Int64? { return _get(.volumeAvailableCapacityForImportantUsageKey) }
+
+    /// Free space in bytes for storing resources the system may delete again, such as caches.
+    public var volumeAvailableCapacityForOpportunisticUsage : Int64? { return _get(.volumeAvailableCapacityForOpportunisticUsageKey) }
     
 #if os(macOS) || os(iOS)
     
