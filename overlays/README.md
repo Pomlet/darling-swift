@@ -53,6 +53,8 @@ Not included: the CoreData additions of newer SDKs (`NSPersistentStore.StoreType
 
 `tests/foundation_sorting_url_calendar.swift` covers `KeyPathComparator` with `String.StandardComparator`, list formatting, `URL(filePath:directoryHint:)`, `append(queryItems:)`, `URL(dataRepresentation:relativeTo:isAbsolute:)`, `URLQueryItem` bridging, `NSArray(objects:)`, `FileHandle.write(contentsOf:)`, the script and region of `Locale.Language`, weekends and `Calendar.RecurrenceRule` equality and `Codable`.
 
+`tests/urlsession_async_bytes.swift` covers `URLSession.bytes(for:delegate:)` and `bytes(from:delegate:)` (`Foundation/URLSession+AsyncBytes.swift`) against a loopback HTTP server: the response before the whole body, the streamed bytes, the caller's delegate, other status codes and a refused connection.
+
 `tests/newer_sdk_additions.swift` covers `Just.setFailureType(to:)`, `Result.Publisher` and `Optional.Publisher` in Combine, `DispatchQueue.asyncAndWait`, `CGContext.textPosition` and the CoreGraphics `debugDescription`s, and `NWPath.isConstrained`.
 
 `tests/webkit_script_find.swift` covers the `WKWebView` script and find refinements, `WKFindConfiguration` and `WKContentWorld`.
