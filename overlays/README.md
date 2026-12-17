@@ -54,6 +54,8 @@ Not included: the CoreData additions of newer SDKs (`NSPersistentStore.StoreType
 
 `tests/newer_sdk_additions.swift` covers `Just.setFailureType(to:)`, `Result.Publisher` and `Optional.Publisher` in Combine, `DispatchQueue.asyncAndWait`, `CGContext.textPosition` and the CoreGraphics `debugDescription`s, and `NWPath.isConstrained`.
 
+`tests/appkit_attribute_scope.swift` covers `AttributeScopes.AppKitAttributes`: `AttributedString(_:including: \.appKit)`, dynamic member lookup and the conversion back to `NSAttributedString`.
+
 `tests/data_sendable.swift` checks that `Data` is `Sendable`; build it with `-swift-version 6`, because language mode 5 only warns.
 
 `tests/data_span.swift` covers `Data.bytes`, `.span`, `.mutableBytes` and `.mutableSpan` for empty, inline, slice and `Int32.max`-byte Data, copy on write, a `Data` made from an `NSMutableData` or from an immutable `NSData` (`Data(referencing:)`, also as a slice whose parent is gone and at `Int32.max` bytes, with a round trip back through `NSData`; a write must not reach the `NSData`) and `bytesNoCopy`.
