@@ -1,0 +1,4 @@
+module _WebKitOverlayShims {
+  header "WebKitOverlayShims.h"
+  export *
+}

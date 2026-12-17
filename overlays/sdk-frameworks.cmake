@@ -106,3 +106,12 @@ add_darling_swift_library(CoreData
 	FLAGS ${overlay_shims}
 	NATIVE_SOURCES "${OVERLAYS}/CoreData/CoreData.mm"
 	LIBRARIES CoreData Foundation)
+
+# WebKit: WKWebView's Swift-refined script and find methods, written for Darling over the Objective-C methods of
+# Darling's WebKit (src/frameworks/WebKit), which overlays/WebKit/shims exposes as a Clang module.
+add_darling_swift_library(WebKit
+	SOURCES "${OVERLAYS}/WebKit/WebKit.swift"
+	MODULES AppKit Foundation CoreGraphics Dispatch CoreFoundation ObjectiveC Darwin
+	FLAGS ${overlay_shims} -Xcc -I${DARLING_TOP_DIRECTORY}/src/frameworks/WebKit/include
+		-Xcc -fmodule-map-file=${OVERLAYS}/WebKit/shims/module.modulemap
+	LIBRARIES WebKit Foundation)

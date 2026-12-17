@@ -162,16 +162,20 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	endforeach()
 endif()
 
-set(DYLIB_INSTALL_NAME "/usr/lib/swift/libswiftWebKit.dylib")
-add_darling_library(swiftWebKit SHARED
-	libswiftWebKit.S
-)
-target_link_libraries(swiftWebKit system)
-set_target_properties(swiftWebKit PROPERTIES
-	LINKER_LANGUAGE C
-	OUTPUT_NAME "swiftWebKit"
-)
-install(TARGETS swiftWebKit DESTINATION libexec/darling/usr/lib/swift)
+# Without the Swift toolchain, libswiftWebKit.dylib is an empty stub that only satisfies the autolink of binaries built
+# against the WebKit overlay; overlays/sdk-frameworks.cmake builds the real one.
+if(NOT TARGET swiftWebKit)
+	set(DYLIB_INSTALL_NAME "/usr/lib/swift/libswiftWebKit.dylib")
+	add_darling_library(swiftWebKit SHARED
+		libswiftWebKit.S
+	)
+	target_link_libraries(swiftWebKit system)
+	set_target_properties(swiftWebKit PROPERTIES
+		LINKER_LANGUAGE C
+		OUTPUT_NAME "swiftWebKit"
+	)
+	install(TARGETS swiftWebKit DESTINATION libexec/darling/usr/lib/swift)
+endif()
 
 include(prebuilt_install.cmake)
 
