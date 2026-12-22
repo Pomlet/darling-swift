@@ -55,6 +55,8 @@ Not included: the CoreData additions of newer SDKs (`NSPersistentStore.StoreType
 
 `tests/urlsession_async_bytes.swift` covers `URLSession.bytes(for:delegate:)` and `bytes(from:delegate:)` (`Foundation/URLSession+AsyncBytes.swift`) against a loopback HTTP server: the response before the whole body, the streamed bytes, the caller's delegate, other status codes and a refused connection.
 
+`tests/measurement_format_style.swift` covers `Measurement.FormatStyle` (`Foundation/Measurement+FormatStyle.swift`): the number in the style's locale, the unit symbol for each width, a custom `numberFormatStyle`, `locale(_:)` and the `Codable` round trip. Unit names for the wide width and conversion to the locale's preferred unit need CLDR unit data and are not implemented: every width shows the symbol and every usage keeps the provided unit.
+
 `tests/newer_sdk_additions.swift` covers `Just.setFailureType(to:)`, `Result.Publisher` and `Optional.Publisher` in Combine, `DispatchQueue.asyncAndWait`, `CGContext.textPosition` and the CoreGraphics `debugDescription`s, and `NWPath.isConstrained`.
 
 `tests/webkit_script_find.swift` covers the `WKWebView` script and find refinements, `WKFindConfiguration` and `WKContentWorld`.
