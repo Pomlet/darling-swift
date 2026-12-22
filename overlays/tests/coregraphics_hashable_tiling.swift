@@ -19,11 +19,11 @@ let space = CGColorSpaceCreateDeviceRGB()
 let premultipliedLast: UInt32 = 1
 let source = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: premultipliedLast)!
 CGContextSetRGBFillColor(source, 1, 0, 0, 1)
-CGContextFillRect(source, CGRect(x: 0, y: 0, width: 1, height: 1))
+source.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
 let image = source.makeImage()!
 let target = CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 8, space: space, bitmapInfo: premultipliedLast)!
 target.draw(image, in: CGRect(x: 0, y: 0, width: 2, height: 2), byTiling: false)
-let pixels = CGBitmapContextGetData(target)!.assumingMemoryBound(to: UInt8.self)
+let pixels = target.data!.assumingMemoryBound(to: UInt8.self)
 check(pixels[0] == 255 && pixels[1] == 0 && pixels[2] == 0 && pixels[3] == 255 && pixels[12] == 255,
       "draw(_:in:byTiling: false) fills the rect (\(pixels[0]), \(pixels[1]), \(pixels[2]), \(pixels[3]))")
 
