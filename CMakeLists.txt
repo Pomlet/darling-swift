@@ -59,7 +59,7 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	file(GLOB COREGRAPHICS_SOURCES "${OVERLAYS}/CoreGraphics/*.swift")
 	add_darling_swift_library(CoreGraphics
 		SOURCES ${COREGRAPHICS_SOURCES}
-		MODULES CoreFoundation ObjectiveC Darwin
+		MODULES CoreFoundation XPC ObjectiveC Darwin
 		FLAGS ${overlay_shims}
 		LIBRARIES CoreGraphics)
 	reexport(swiftCoreGraphics swiftCoreFoundation "${CMAKE_CURRENT_BINARY_DIR}/libswiftCoreFoundation.dylib")
